@@ -12,9 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('emails', function (Blueprint $table) {
-            $table->string('author')->nullable()->after('email');
-            $table->text('title')->nullable()->after('author');
-            $table->string('doi')->nullable()->after('title');
+            if (! Schema::hasColumn('emails', 'author')) {
+                $table->string('author')->nullable()->after('email');
+            }
+
+            if (! Schema::hasColumn('emails', 'title')) {
+                $table->text('title')->nullable()->after('author');
+            }
+
+            if (! Schema::hasColumn('emails', 'doi')) {
+                $table->string('doi')->nullable()->after('title');
+            }
         });
     }
 
@@ -24,7 +32,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('emails', function (Blueprint $table) {
-            $table->dropColumn(['author', 'title', 'doi']);
+            $columns = array_filter(['author', 'title', 'doi'], fn (string $column) => Schema::hasColumn('emails', $column));
+
+            if ($columns !== []) {
+                $table->dropColumn($columns);
+            }
         });
     }
 };

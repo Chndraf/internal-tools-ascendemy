@@ -3,7 +3,7 @@
 @section('title', 'AI PDF Summarizer - OmniTools')
 
 @section('content')
-<section class="py-16 md:py-24 px-4 max-w-5xl mx-auto text-center flex flex-col items-center">
+<section class="py-12 md:py-16 px-4 max-w-5xl mx-auto text-center flex flex-col items-center">
     <h1 class="text-3xl md:text-5xl font-bold text-on-surface mb-4">
         AI PDF Summarizer
     </h1>
@@ -20,12 +20,12 @@
             <div class="p-6 md:p-9 md:col-span-7 flex flex-col h-full gap-6">
                 <label class="text-lg font-bold text-on-surface">Unggah Dokumen PDF</label>
                 
-                <div class="relative grow flex flex-col items-center justify-center border-2 border-dashed border-outline-variant rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors p-8 text-center cursor-pointer" onclick="document.getElementById('pdf-file').click()">
-                    <input type="file" id="pdf-file" class="hidden" accept="application/pdf" onchange="showFileName(event)">
+                <div id="pdf-dropzone" class="relative grow flex flex-col items-center justify-center border-2 border-dashed border-outline-variant rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors p-8 text-center cursor-pointer" role="button" tabindex="0" aria-label="Pilih atau tarik file PDF" onclick="document.getElementById('pdf-file').click()">
+                    <input type="file" id="pdf-file" class="hidden" accept="application/pdf,.pdf" onchange="showFileName(event)">
                     
                     <span class="material-symbols-outlined text-5xl text-primary mb-3">upload_file</span>
-                    <p class="text-on-surface font-bold text-lg mb-1">Klik untuk memilih file PDF</p>
-                    <p class="text-sm text-on-surface-variant mb-4">Maksimal ukuran file: 5MB</p>
+                    <p class="text-on-surface font-bold text-lg mb-1">Klik atau tarik file PDF ke sini</p>
+                    <p class="text-sm text-on-surface-variant mb-4">Format PDF, maksimal ukuran file: 5MB</p>
                     
                     <!-- Area nama file terpilih -->
                     <div id="file-info" class="hidden items-center gap-2 bg-primary-fixed text-on-primary-fixed px-4 py-2 rounded-lg mt-2">
@@ -97,13 +97,69 @@
 </section>
 
 <script>
-    function showFileName(event) {
-        const file = event.target.files[0];
-        if (file) {
-            document.getElementById('file-info').classList.remove('hidden');
-            document.getElementById('file-name').innerText = file.name;
+    const maxPdfSize = 5 * 1024 * 1024;
+
+    function setPdfFile(file) {
+        const fileInput = document.getElementById('pdf-file');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const dropzone = document.getElementById('pdf-dropzone');
+
+        if (!file) {
+            return;
         }
+
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        if (!isPdf) {
+            alert('File yang dipilih harus berformat PDF.');
+            return;
+        }
+
+        if (file.size > maxPdfSize) {
+            alert('Ukuran file PDF maksimal 5MB.');
+            return;
+        }
+
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        fileName.innerText = file.name;
+        fileInfo.classList.remove('hidden');
+        fileInfo.classList.add('flex');
+        dropzone.classList.remove('border-error', 'bg-error-container');
     }
+
+    function showFileName(event) {
+        setPdfFile(event.target.files[0]);
+    }
+
+    const pdfDropzone = document.getElementById('pdf-dropzone');
+    ['dragenter', 'dragover'].forEach((eventName) => {
+        pdfDropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            pdfDropzone.classList.add('border-primary', 'bg-primary-fixed');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach((eventName) => {
+        pdfDropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            pdfDropzone.classList.remove('border-primary', 'bg-primary-fixed');
+        });
+    });
+
+    pdfDropzone.addEventListener('drop', (event) => {
+        setPdfFile(event.dataTransfer.files[0]);
+    });
+
+    pdfDropzone.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            document.getElementById('pdf-file').click();
+        }
+    });
 
     async function generateSummary(event) {
         event.preventDefault();
@@ -130,21 +186,35 @@
             const response = await fetch("{{ route('ai-pdf-summarizer.generate') }}", {
                 method: 'POST',
                 headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}' // Tidak perlu Content-Type untuk FormData
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: formData
             });
 
-            const data = await response.json();
+            const contentType = response.headers.get('content-type') || '';
+            const responseText = await response.text();
+            let data = null;
 
-            if (data.success) {
+            if (contentType.includes('application/json')) {
+                try {
+                    data = JSON.parse(responseText);
+                } catch (error) {
+                    console.error('Respons JSON tidak valid:', error);
+                }
+            }
+
+            if (response.ok && data?.success) {
                 resultArea.innerText = data.result;
+            } else if (data?.message) {
+                resultArea.innerText = "Maaf, gagal merangkum dokumen. " + data.message;
             } else {
-                resultArea.innerText = "Maaf, gagal merangkum dokumen. " + (data.message || "");
+                const preview = responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+                resultArea.innerText = `Maaf, server gagal memproses dokumen (HTTP ${response.status}).${preview ? ` Detail: ${preview}` : ''}`;
             }
         } catch (error) {
             console.error("Error:", error);
-            resultArea.innerText = "Terjadi kesalahan sistem saat menghubungi server.";
+            resultArea.innerText = "Koneksi ke server gagal. Pastikan server Laravel sedang berjalan, lalu coba lagi.";
         } finally {
             loading.classList.add('hidden');
             resultArea.classList.remove('opacity-50');

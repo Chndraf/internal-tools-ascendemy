@@ -1,6 +1,8 @@
 // import './bootstrap';
 
-// --- 1. Logika Switcher & Animasi Slide ---
+// Legacy Email Extractor handlers are disabled because the page defines
+// its own renderer in mail-extractor.blade.php.
+if (false) {
 window.switchTab = function(tab) {
     const slider = document.getElementById('form-slider');
     const tabBg = document.getElementById('tab-bg');
@@ -133,6 +135,7 @@ window.exportToCSV = function() {
     link.click();
     document.body.removeChild(link);
 };
+}
 
 // Logika Email Check Spam
 async function checkSpam(event) {

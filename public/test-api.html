@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Email Extractor API</title>
+</head>
+<body>
+    <h1>Test Email Extractor API Response</h1>
+    <button onclick="testAPI()">Test API</button>
+    <pre id="output"></pre>
+
+    <script>
+        async function testAPI() {
+            const output = document.getElementById('output');
+            output.textContent = 'Loading...';
+
+            try {
+                const formData = new FormData();
+                formData.append('type', 'keyword');
+                formData.append('country', 'all');
+                formData.append('keyword', 'all');
+
+                const response = await fetch('http://localhost:8000/email-extractor', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': '<?php echo csrf_token(); ?>'
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                output.textContent = 'Full Response:\n' + JSON.stringify(data, null, 2);
+                
+                console.log('Response:', data);
+                console.log('First item:', data.data[0]);
+                console.log('First item email:', data.data[0].email);
+                console.log('First item title:', data.data[0].title);
+                console.log('First item country:', data.data[0].country);
+                console.log('First item keyword:', data.data[0].keyword);
+                
+            } catch (error) {
+                output.textContent = 'Error: ' + error.message;
+                console.error('Error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'scraper' => [
+        'base_url' => env('SCRAPER_BASE_URL', 'http://127.0.0.1:8001'),
+        'token' => env('SCRAPER_SERVICE_TOKEN'),
+        'unpaywall_email' => env('UNPAYWALL_CONTACT_EMAIL'),
+    ],
+
 ];

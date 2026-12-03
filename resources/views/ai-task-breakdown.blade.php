@@ -3,7 +3,7 @@
 @section('title', 'AI Task Breakdown - Pemecah Proyek & Tugas')
 
 @section('content')
-<section class="py-16 md:py-24 px-4 max-w-5xl mx-auto text-center flex flex-col items-center">
+<section class="py-12 md:py-16 px-4 max-w-5xl mx-auto text-center flex flex-col items-center">
     <h1 class="text-3xl md:text-5xl font-bold text-on-surface mb-4">
         AI Task Breakdown
     </h1>

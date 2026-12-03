@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Hero Section -->
-<section class="py-16 md:py-24 px-4 md:px-10 max-w-7xl mx-auto text-center flex flex-col items-center">
+<section class="py-12 md:py-16 px-4 md:px-10 max-w-7xl mx-auto text-center flex flex-col items-center">
     <h1 class="text-3xl md:text-5xl font-headline-xl text-on-surface mb-6 max-w-4xl">
         Temukan Email Jurnal Berdasarkan Negara &amp; Keyword dengan Mudah
     </h1>
@@ -32,25 +32,25 @@
             
             <!-- Tab Switcher -->
             <div class="flex justify-center mb-8">
-                <div class="inline-flex items-center bg-surface-container-low border border-surface-variant rounded-full p-1 shadow-sm relative">
-                    <!-- Background Slider -->
-                    <div id="tab-bg" class="absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] bg-primary rounded-full transition-all duration-300 ease-in-out shadow-sm"></div>
-                    
-                    <button onclick="switchTab('keyword')" id="btn-keyword" class="relative z-10 px-8 py-1.5 rounded-full text-on-primary font-label-md text-label-md transition-colors duration-300 w-32 text-center">
+                <div class="inline-flex items-center bg-surface-container-low border border-surface-variant rounded-full p-1 shadow-sm">
+                    <button type="button" onclick="switchTab('keyword')" id="btn-keyword" class="px-5 py-1.5 rounded-full bg-primary text-on-primary font-label-md text-label-md transition-colors">
                         Keyword
                     </button>
-                    <button onclick="switchTab('url')" id="btn-url" class="relative z-10 px-8 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-mdtransition-colors duration-300 w-32 text-center">
-                        Url
+                    <button type="button" onclick="switchTab('url')" id="btn-url" class="px-5 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md transition-colors">
+                        URL
+                    </button>
+                    <button type="button" onclick="switchTab('live')" id="btn-live" class="px-5 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md transition-colors">
+                        Live Scraping
                     </button>
                 </div>
             </div>
 
             <!-- Forms Container (Slider) -->
             <div class="relative w-full overflow-hidden">
-                <div id="form-slider" class="flex w-full transition-transform duration-500 ease-in-out transform translate-x-0">
+                <div id="form-slider" class="w-full">
                     
-                    <!-- FORM 1: KEYWORD (Width 100% dari container parent) -->
-                    <div class="w-full shrink-0 px-1">
+                    <!-- FORM 1: KEYWORD -->
+                    <div id="form-keyword-panel" class="w-full px-1">
                         <form id="form-keyword" onsubmit="extractData(event, 'keyword')">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                                 <!-- Dropdown Country -->
@@ -88,7 +88,7 @@
                     </div>
 
                     <!-- FORM 2: URL -->
-                    <div class="w-full shrink-0 px-1">
+                    <div id="form-url-panel" class="hidden w-full px-1">
                         <form id="form-url" onsubmit="extractData(event, 'url')">
                             <div class="flex flex-col gap-2 mb-8">
                                 <label class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">URL ENDPOINT</label>
@@ -106,6 +106,39 @@
                         </form>
                     </div>
 
+                    <!-- FORM 3: LIVE SCRAPING -->
+                    <div id="form-live-panel" class="hidden w-full px-1">
+                        <form id="form-live" onsubmit="startLiveScraping(event)">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs text-on-surface-variant font-bold uppercase tracking-wider" for="live-keyword">Keyword Jurnal</label>
+                                    <input id="live-keyword" class="w-full bg-surface-container-low border border-transparent focus:border-primary focus:bg-surface rounded-lg px-4 py-3 text-on-surface outline-none transition-all" placeholder="Contoh: machine learning" maxlength="200" required>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs text-on-surface-variant font-bold uppercase tracking-wider" for="live-target">Target Artikel</label>
+                                    <input id="live-target" class="w-full bg-surface-container-low border border-transparent focus:border-primary focus:bg-surface rounded-lg px-4 py-3 text-on-surface outline-none transition-all" type="number" min="1" max="20" value="5" required>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs text-on-surface-variant font-bold uppercase tracking-wider" for="live-start-date">Tanggal Mulai</label>
+                                    <input id="live-start-date" class="w-full bg-surface-container-low border border-transparent focus:border-primary focus:bg-surface rounded-lg px-4 py-3 text-on-surface outline-none transition-all" type="date">
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs text-on-surface-variant font-bold uppercase tracking-wider" for="live-end-date">Tanggal Akhir</label>
+                                    <input id="live-end-date" class="w-full bg-surface-container-low border border-transparent focus:border-primary focus:bg-surface rounded-lg px-4 py-3 text-on-surface outline-none transition-all" type="date">
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-3 mb-6 text-sm text-on-surface-variant">
+                                <label class="flex items-center gap-2"><input id="live-scan-pdf" type="checkbox" checked> Pindai PDF Open Access publik</label>
+                                <label class="flex items-center gap-2"><input id="live-include-without-email" type="checkbox"> Sertakan artikel tanpa email</label>
+                                <p>Provider: Crossref. Maksimal 20 artikel per proses.</p>
+                            </div>
+                            <button type="submit" class="w-full bg-secondary text-on-secondary py-4 rounded-lg hover:bg-secondary-container transition-colors shadow-sm flex items-center justify-center gap-2 mb-4">
+                                <span class="material-symbols-outlined" data-icon="travel_explore">travel_explore</span>
+                                Mulai Live Scraping
+                            </button>
+                        </form>
+                    </div>
+
                 </div>
             </div>
 
@@ -119,7 +152,7 @@
             <div id="results-area" class="hidden bg-surface-container-lowest rounded-lg border border-surface-variant p-4 mt-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-label-md text-label-md text-on-surface" id="results-title">Hasil Ekstraksi</h3>
-                    <button onclick="exportToCSV()" class="text-secondary hover:text-secondary-fixed-dim font-label-sm text-label-sm flex items-center gap-1 transition-colors cursor-pointer hover:text-primary">
+                    <button id="export-csv-button" onclick="exportToCSV()" class="text-secondary hover:text-secondary-fixed-dim font-label-sm text-label-sm flex items-center gap-1 transition-colors cursor-pointer hover:text-primary">
                         <span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
                         Export to CSV
                     </button>
@@ -198,28 +231,27 @@
     // Switch Tab Function
     function switchTab(tab) {
         currentTab = tab;
-        const formSlider = document.getElementById('form-slider');
-        const tabBg = document.getElementById('tab-bg');
-        const btnKeyword = document.getElementById('btn-keyword');
-        const btnUrl = document.getElementById('btn-url');
+        const buttons = {
+            keyword: document.getElementById('btn-keyword'),
+            url: document.getElementById('btn-url'),
+            live: document.getElementById('btn-live'),
+        };
+        const panels = {
+            keyword: document.getElementById('form-keyword-panel'),
+            url: document.getElementById('form-url-panel'),
+            live: document.getElementById('form-live-panel'),
+        };
 
-        if (tab === 'keyword') {
-            formSlider.style.transform = 'translateX(0)';
-            tabBg.style.transform = 'translateX(0)';
-            btnKeyword.classList.remove('text-on-surface-variant');
-            btnKeyword.classList.add('text-on-primary');
-            btnUrl.classList.remove('text-on-primary');
-            btnUrl.classList.add('text-on-surface-variant');
-        } else {
-            formSlider.style.transform = 'translateX(-100%)';
-            tabBg.style.transform = 'translateX(100%)';
-            btnUrl.classList.remove('text-on-surface-variant');
-            btnUrl.classList.add('text-on-primary');
-            btnKeyword.classList.remove('text-on-primary');
-            btnKeyword.classList.add('text-on-surface-variant');
-        }
+        Object.entries(buttons).forEach(([name, button]) => {
+            button.classList.toggle('bg-primary', name === tab);
+            button.classList.toggle('text-on-primary', name === tab);
+            button.classList.toggle('text-on-surface-variant', name !== tab);
+        });
 
-        // Hide results when switching tabs
+        Object.entries(panels).forEach(([name, panel]) => {
+            panel.classList.toggle('hidden', name !== tab);
+        });
+
         document.getElementById('results-area').classList.add('hidden');
     }
 
@@ -264,6 +296,21 @@
 
             const data = await response.json();
 
+            // Debug: Log complete response
+            console.log('=== FULL RESPONSE ===');
+            console.log(data);
+            console.log('=== DATA ARRAY ===');
+            console.log(data.data);
+            console.log('=== FIRST ITEM ===');
+            console.log(data.data[0]);
+            console.log('=== FIRST ITEM DETAILS ===');
+            console.log('Email:', data.data[0].email);
+            console.log('Title:', data.data[0].title);
+            console.log('Country Object:', data.data[0].country);
+            console.log('Country Name:', data.data[0].country ? data.data[0].country.name : 'NULL');
+            console.log('Keyword Object:', data.data[0].keyword);
+            console.log('Keyword Name:', data.data[0].keyword ? data.data[0].keyword.name : 'NULL');
+
             // Hide loading
             loadingIndicator.classList.add('hidden');
 
@@ -271,6 +318,9 @@
             if (type === 'keyword') {
                 // Pagination response from database with full data
                 extractedEmails = data.data;
+                console.log('=== EXTRACTED EMAILS (keyword mode) ===');
+                console.log('Total items:', extractedEmails.length);
+                console.log('First extracted item:', extractedEmails[0]);
             } else {
                 // Array response from URL scraping (only emails)
                 extractedEmails = (data.data || []).map(email => ({
@@ -279,6 +329,8 @@
                     country: { name: '-' },
                     keyword: { name: '-' }
                 }));
+                console.log('=== EXTRACTED EMAILS (URL mode) ===');
+                console.log(extractedEmails);
             }
 
             if (extractedEmails.length > 0) {
@@ -296,6 +348,92 @@
         }
     }
 
+    async function startLiveScraping(event) {
+        event.preventDefault();
+
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const resultsArea = document.getElementById('results-area');
+        const resultsTbody = document.getElementById('results-tbody');
+        const resultsTitle = document.getElementById('results-title');
+        const exportButton = document.getElementById('export-csv-button');
+
+        loadingIndicator.classList.remove('hidden');
+        resultsArea.classList.remove('hidden');
+        exportButton.classList.add('hidden');
+        resultsTitle.textContent = 'Menyiapkan live scraping...';
+        resultsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-on-surface-variant">Pekerjaan sedang dimasukkan ke antrean.</td></tr>';
+
+        try {
+            const response = await fetch('{{ route("live-scraping.store") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                },
+                body: JSON.stringify({
+                    keyword: document.getElementById('live-keyword').value.trim(),
+                    target_articles: Number(document.getElementById('live-target').value),
+                    start_date: document.getElementById('live-start-date').value || null,
+                    end_date: document.getElementById('live-end-date').value || null,
+                    include_without_email: document.getElementById('live-include-without-email').checked,
+                    scan_pdf: document.getElementById('live-scan-pdf').checked,
+                }),
+            });
+            const job = await response.json();
+
+            if (!response.ok) {
+                throw new Error(job.message || 'Gagal membuat pekerjaan live scraping.');
+            }
+
+            await pollLiveScrapeJob(job.status_url);
+        } catch (error) {
+            resultsTitle.textContent = 'Live Scraping Gagal';
+            resultsTbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-error">${error.message}</td></tr>`;
+        } finally {
+            loadingIndicator.classList.add('hidden');
+        }
+    }
+
+    async function pollLiveScrapeJob(statusUrl) {
+        const resultsTbody = document.getElementById('results-tbody');
+        const resultsTitle = document.getElementById('results-title');
+        const exportButton = document.getElementById('export-csv-button');
+
+        while (true) {
+            const response = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+            const job = await response.json();
+
+            if (!response.ok) {
+                throw new Error('Gagal membaca status live scraping.');
+            }
+
+            if (job.status === 'completed') {
+                extractedEmails = job.results.map((result) => ({
+                    email: result.email || '-',
+                    title: result.title || '-',
+                    country_name: result.country || '-',
+                    keyword_name: job.keyword,
+                }));
+                displayResults(extractedEmails, 'live');
+                resultsTitle.textContent = `Live Scraping Selesai (${job.results.length} email ditemukan)`;
+                exportButton.classList.remove('hidden');
+                exportButton.onclick = () => window.location.assign(`${statusUrl}/export`);
+                return;
+            }
+
+            if (job.status === 'failed' || job.status === 'cancelled') {
+                throw new Error(job.error_message || 'Live scraping tidak dapat diselesaikan.');
+            }
+
+            resultsTitle.textContent = job.status === 'processing'
+                ? 'Live scraping sedang berjalan...'
+                : 'Live scraping menunggu antrean...';
+            resultsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-on-surface-variant">Proses dapat memerlukan waktu beberapa menit saat memindai halaman dan PDF publik.</td></tr>';
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+    }
+
     // Display Results Function
     function displayResults(data, type) {
         const resultsTbody = document.getElementById('results-tbody');
@@ -305,30 +443,48 @@
         resultsTbody.innerHTML = '';
         resultsTitle.textContent = `Hasil Ekstraksi (${data.length} data)`;
 
-        data.forEach((item, index) => {
+        console.log('displayResults called with:', data.length, 'items');
+        console.log('First item structure:', data[0]);
+
+        data.forEach((item) => {
+            const email = String(item.email || '-');
+            const title = String(item.title || '-');
+            const country = String(item.country_name || item.country?.name || '-');
+            const keyword = String(item.keyword_name || item.keyword?.name || '-');
             const row = document.createElement('tr');
+
             row.className = 'border-b border-surface-variant hover:bg-surface-container-low transition-colors';
-            
-            const email = item.email || '-';
-            const title = item.title || '-';
-            const country = item.country ? item.country.name : '-';
-            const keyword = item.keyword ? item.keyword.name : '-';
-            
-            row.innerHTML = `
-                <td class="py-3 px-3">${email}</td>
-                <td class="py-3 px-3">${title}</td>
-                <td class="py-3 px-3">${country}</td>
-                <td class="py-3 px-3">${keyword}</td>
-                <td class="py-3 px-3 text-center">
-                    <button onclick="copyEmail('${email}')" class="text-secondary hover:text-primary transition-colors" title="Copy Email">
-                        <span class="material-symbols-outlined text-[20px]" data-icon="content_copy">content_copy</span>
-                    </button>
-                </td>
-            `;
+
+            [email, title, country, keyword].forEach((value) => {
+                const cell = document.createElement('td');
+                cell.className = 'py-3 px-3';
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const actionCell = document.createElement('td');
+            const copyButton = document.createElement('button');
+            const copyIcon = document.createElement('span');
+
+            actionCell.className = 'py-3 px-3 text-center';
+            copyButton.type = 'button';
+            copyButton.className = 'text-secondary hover:text-primary transition-colors';
+            copyButton.title = 'Copy Email';
+            copyButton.setAttribute('aria-label', `Salin email ${email}`);
+            copyButton.addEventListener('click', () => copyEmail(email));
+
+            copyIcon.className = 'material-symbols-outlined text-[20px]';
+            copyIcon.dataset.icon = 'content_copy';
+            copyIcon.textContent = 'content_copy';
+
+            copyButton.appendChild(copyIcon);
+            actionCell.appendChild(copyButton);
+            row.appendChild(actionCell);
             resultsTbody.appendChild(row);
         });
 
         resultsArea.classList.remove('hidden');
+        console.log('Results displayed successfully');
     }
 
     // Copy Email Function

@@ -28,6 +28,14 @@ class HomeController extends Controller
 
                 $emails = $query->paginate(100);
 
+                $emails->through(fn (Email $email) => [
+                    'id' => $email->id,
+                    'email' => $email->email,
+                    'title' => $email->title,
+                    'country_name' => $email->country?->name,
+                    'keyword_name' => $email->keyword?->name,
+                ]);
+
                 return response()->json($emails);
             }
 

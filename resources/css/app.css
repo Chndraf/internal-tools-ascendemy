@@ -15,23 +15,30 @@
     --color-on-surface-variant: #5a6268;
     --color-surface-container: #edeeef;
     --color-surface-container-low: #f3f4f5;
+    --color-surface-container-high: #e1e3e4;
     --color-surface-container-lowest: #ffffff;
 
-    --color-primary: #f27b27;
+    /* Warna aksi dan status dengan kontras minimum WCAG AA pada latar terang. */
+    --color-primary: #c2410c;
     --color-on-primary: #ffffff;
-    --color-primary-container: #de6716;
-    --color-primary-fixed: #feede1;
-    --color-primary-fixed-dim: #fcd1b0;
+    --color-primary-container: #9a3412;
+    --color-primary-fixed: #ffedd5;
+    --color-primary-fixed-dim: #fed7aa;
+    --color-on-primary-fixed: #431407;
+    --color-on-primary-fixed-variant: #7c2d12;
 
-    --color-secondary: #3178c6;
+    --color-secondary: #1d4ed8;
     --color-on-secondary: #ffffff;
-    --color-secondary-container: #2663a6;
-    --color-secondary-fixed: #eaf2fa;
+    --color-secondary-container: #1e40af;
+    --color-secondary-fixed: #dbeafe;
 
-    --color-tertiary: #4a5568;
+    --color-tertiary: #334155;
     --color-tertiary-fixed: #e2e8f0;
-    --color-on-tertiary-fixed: #1a202c;
-    --color-outline-variant: #d1d5db;
+    --color-on-tertiary-fixed: #1e293b;
+    --color-error: #b91c1c;
+    --color-error-container: #fee2e2;
+    --color-outline: #64748b;
+    --color-outline-variant: #cbd5e1;
 
     --font-headline-md: "Plus Jakarta Sans", sans-serif;
     --font-headline-lg: "Plus Jakarta Sans", sans-serif;

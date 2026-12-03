@@ -31,11 +31,11 @@ class AiBroadcastController extends Controller
                 ->withToken($apiKey)
                 ->timeout(30)
                 ->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => 'llama-3.1-8b-instant',
+                    'model' => 'openai/gpt-oss-20b',
                     'messages' => [
                         [
                             'role' => 'system',
-                            'content' => 'Kamu adalah ahli komunikasi dan copywriter. Buat teks pesan broadcast yang terdengar sangat natural, ditulis seperti manusia biasa, dan BUKAN seperti mesin/AI. Gunakan bahasa Indonesia yang pas, tidak menggunakan lo/gue. Jika untuk WhatsApp, gunakan format WA (*bold*, _italic_). Sediakan placeholder [Nama] jika perlu. ATURAN KETAT: Berikan HANYA teks broadcastnya saja tanpa kalimat pengantar/penutup tambahan (seperti "Berikut adalah...").',
+                            'content' => 'Kamu adalah ahli komunikasi dan copywriter. Buat teks pesan broadcast yang terdengar sangat natural, ditulis seperti manusia biasa, dan BUKAN seperti mesin/AI. Gunakan bahasa Indonesia yang pas, tidak menggunakan lo/gue. Sediakan placeholder [Nama] jika perlu. ATURAN KETAT: Berikan HANYA teks broadcast tanpa kalimat pengantar/penutup tambahan (seperti "Berikut adalah..."). Gunakan teks polos saja: DILARANG memakai karakter Markdown atau format WhatsApp, termasuk tanda bintang (*), pagar (#), garis bawah (_), backtick (`), maupun bullet simbol. Jika perlu menegaskan judul, gunakan HURUF KAPITAL biasa tanpa simbol.',
                         ],
                         [
                             'role' => 'user',
@@ -50,7 +50,7 @@ class AiBroadcastController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'result' => trim($result['choices'][0]['message']['content']),
+                    'result' => $this->formatPlainTextBroadcast($result['choices'][0]['message']['content'] ?? ''),
                 ]);
             }
 
@@ -59,5 +59,14 @@ class AiBroadcastController extends Controller
         } catch (Exception $e) {
             return response()->json(['success' => false, 'message' => 'Terjadi kesalahan: '.$e->getMessage()], 500);
         }
+    }
+
+    private function formatPlainTextBroadcast(string $message): string
+    {
+        $message = preg_replace('/\*\*(.*?)\*\*/s', '$1', $message);
+        $message = preg_replace('/__(.*?)__/s', '$1', $message);
+        $message = str_replace(['*', '#', '_', '`'], '', $message);
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $message));
     }
 }

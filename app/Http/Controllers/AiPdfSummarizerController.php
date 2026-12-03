@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Smalot\PdfParser\Parser;
 
 class AiPdfSummarizerController extends Controller
@@ -16,15 +17,28 @@ class AiPdfSummarizerController extends Controller
     public function generate(Request $request): JsonResponse
     {
         // 1. Validasi Input: Wajib PDF dan maksimal 5MB
-        $request->validate([
-            'pdf_file' => 'required|mimes:pdf|max:5120',
+        if ($request->hasFile('pdf_file') && ! $request->file('pdf_file')->isValid()) {
+            return response()->json([
+                'success' => false,
+                'message' => $this->getUploadErrorMessage($request->file('pdf_file')->getError()),
+            ], 422);
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'pdf_file' => 'required|file|mimes:pdf|max:5120',
         ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first('pdf_file'),
+            ], 422);
+        }
+
         try {
-            // 2. Ekstrak teks dari file PDF
-            $parser = new Parser;
-            $pdfContent = $parser->parseFile($request->file('pdf_file')->path());
-            $rawText = $pdfContent->getText();
+            // 2. Ekstrak teks menggunakan Poppler pdftotext agar PDF dengan font/objek
+            // besar tidak menghabiskan memory PHP seperti parser murni PHP.
+            $rawText = $this->extractText($request->file('pdf_file')->path());
 
             // 3. Pembersihan Teks
             // Hapus spasi/newline berlebih
@@ -80,7 +94,7 @@ class AiPdfSummarizerController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'result' => trim($aiSummary),
+                    'result' => $this->formatPlainTextSummary($aiSummary),
                 ]);
             }
 
@@ -90,13 +104,98 @@ class AiPdfSummarizerController extends Controller
                 'message' => 'API Groq gagal merespon: '.$response->body(),
             ], $response->status());
 
-        } catch (Exception $e) {
-            // Tangani error sistem (file corrupted, parsing error, koneksi, dll)
+        } catch (\Throwable $e) {
+            Log::error('Gagal membuat ringkasan PDF.', [
+                'message' => $e->getMessage(),
+                'exception' => $e::class,
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan sistem: '.$e->getMessage(),
-            ], 500);
+                'message' => 'Dokumen tidak dapat diproses. Pastikan PDF tidak rusak, berisi teks yang dapat dipilih, dan coba lagi.',
+            ], 422);
         }
+    }
+
+    private function getUploadErrorMessage(int $errorCode): string
+    {
+        return match ($errorCode) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Ukuran file melebihi batas upload server. Batas upload telah diatur menjadi 10MB; restart web server Laragon lalu coba lagi.',
+            UPLOAD_ERR_PARTIAL => 'File PDF hanya terunggah sebagian. Periksa koneksi lalu coba unggah kembali.',
+            UPLOAD_ERR_NO_FILE => 'File PDF belum diterima oleh server. Silakan pilih atau tarik ulang file PDF.',
+            UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara upload PHP tidak tersedia. Periksa konfigurasi Laragon.',
+            UPLOAD_ERR_CANT_WRITE => 'Server tidak dapat menyimpan file sementara. Periksa izin folder temporary PHP.',
+            UPLOAD_ERR_EXTENSION => 'Upload diblokir oleh ekstensi PHP.',
+            default => 'File PDF gagal diunggah. Silakan coba kembali.',
+        };
+    }
+
+    /**
+     * Ekstrak teks PDF melalui utilitas Poppler untuk penggunaan memory yang stabil.
+     */
+    private function extractText(string $filePath): string
+    {
+        $binary = $this->resolvePdftotextBinary();
+
+        if ($binary !== null && function_exists('exec')) {
+            $command = escapeshellarg($binary).' -layout -enc UTF-8 '.escapeshellarg($filePath).' -';
+            $output = [];
+            $exitCode = 0;
+
+            exec($command.' 2>&1', $output, $exitCode);
+            $text = implode("\n", $output);
+
+            if ($exitCode === 0 && trim($text) !== '') {
+                return $text;
+            }
+
+            Log::warning('pdftotext gagal mengekstrak PDF, menggunakan parser cadangan.', [
+                'exit_code' => $exitCode,
+            ]);
+        }
+
+        // Fallback untuk lingkungan yang menonaktifkan exec atau belum memasang Poppler.
+        // Batas memori sementara mencegah kegagalan pada PDF dengan font kompleks.
+        $previousMemoryLimit = ini_get('memory_limit');
+        ini_set('memory_limit', '512M');
+
+        try {
+            return (new Parser)->parseFile($filePath)->getText();
+        } finally {
+            ini_set('memory_limit', $previousMemoryLimit ?: '-1');
+        }
+    }
+
+    private function resolvePdftotextBinary(): ?string
+    {
+        $configuredBinary = env('PDFTOTEXT_BINARY');
+        $candidates = array_filter([
+            $configuredBinary,
+            'C:\\laragon\\bin\\git\\mingw64\\bin\\pdftotext.exe',
+            'pdftotext',
+        ]);
+
+        foreach ($candidates as $binary) {
+            if ($binary === 'pdftotext' || is_file($binary)) {
+                return $binary;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Menjaga output tetap mudah dibaca apabila AI masih memakai format Markdown.
+     */
+    private function formatPlainTextSummary(string $summary): string
+    {
+        $summary = preg_replace('/^#{1,6}\s*/m', '', $summary);
+        $summary = preg_replace('/\*\*(.*?)\*\*/s', '$1', $summary);
+        $summary = preg_replace('/__(.*?)__/s', '$1', $summary);
+        $summary = preg_replace('/^\s*[-*+]\s+/m', '- ', $summary);
+        $summary = str_replace(['`', '•'], ['', '-'], $summary);
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $summary));
     }
 
     /**
@@ -134,21 +233,25 @@ ATURAN PENTING:
   * Dokumen < 5 halaman: ringkasan 150-250 kata
   * Dokumen 5-20 halaman: ringkasan 300-500 kata
   * Dokumen > 20 halaman: ringkasan per-bagian + ringkasan eksekutif keseluruhan
-- Gunakan format Markdown (heading, bold, bullet) agar mudah dibaca di UI
+- Gunakan teks biasa yang rapi dan mudah dibaca.
+- JANGAN gunakan Markdown atau simbol pemformatan seperti #, *, **, _, backtick, atau bullet simbol.
+- Gunakan judul bagian dalam HURUF KAPITAL biasa tanpa tanda tambahan.
+- Gunakan daftar bernomor (1., 2., 3.) untuk poin utama dan subpoin bila diperlukan.
 
 FORMAT OUTPUT:
-## Ringkasan Eksekutif
+
+RINGKASAN EKSEKUTIF
 [isi]
 
-## Poin-Poin Utama
-- [poin 1]
-- [poin 2]
+POIN-POIN UTAMA
+1. [poin 1]
+2. [poin 2]
 
-## Ringkasan Per Bagian (opsional, jika dokumen panjang)
-**[Judul Bagian]** (hal. X-Y)
+RINGKASAN PER BAGIAN
+Nama Bagian (hal. X-Y)
 [ringkasan singkat]
 
-## Kesimpulan / Tindak Lanjut
+KESIMPULAN / TINDAK LANJUT
 [isi, jika ada]';
     }
 }

@@ -10,7 +10,9 @@ use App\Http\Controllers\AiMeetingMinutesController;
 use App\Http\Controllers\AiPdfSummarizerController;
 use App\Http\Controllers\AiSuratGeneratorController;
 use App\Http\Controllers\AiTaskBreakdownController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LiveScrapeController;
 use App\Http\Controllers\SpamCheckerController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +23,10 @@ Route::get('/', function () {
 
 // 2. Halaman Email Extractor
 Route::get('/email-extractor', [HomeController::class, 'index'])->name('email-extractor');
+Route::post('/email-extractor', [HomeController::class, 'index'])->name('email-extractor.post');
+Route::post('/live-scraping/jobs', [LiveScrapeController::class, 'store'])->name('live-scraping.store');
+Route::get('/live-scraping/jobs/{scrapeJob}', [LiveScrapeController::class, 'show'])->name('live-scraping.show');
+Route::get('/live-scraping/jobs/{scrapeJob}/export', [LiveScrapeController::class, 'export'])->name('live-scraping.export');
 
 // 3. Halaman Spam Checker
 Route::get('/spam-checker', function () {
@@ -28,6 +34,15 @@ Route::get('/spam-checker', function () {
 })->name('spam-checker');
 
 Route::post('/spam-checker/analyze', [SpamCheckerController::class, 'analyze'])->name('spam-checker.analyze');
+
+// 3b. Halaman Email Verification
+Route::get('/email-verification', function () {
+    return view('email-verification');
+})->name('email-verification');
+
+Route::post('/email-verification/verify-single', [EmailVerificationController::class, 'verifySingle'])->name('email-verification.verify-single');
+Route::post('/email-verification/verify-bulk', [EmailVerificationController::class, 'verifyBulk'])->name('email-verification.verify-bulk');
+Route::post('/email-verification/export-csv', [EmailVerificationController::class, 'exportCSV'])->name('email-verification.export-csv');
 
 // 4. Halaman AI Email Generator
 Route::get('/ai-email-writer', function () {
@@ -48,7 +63,9 @@ Route::get('/ai-pdf-summarizer', function () {
     return view('ai-pdf-summarizer');
 })->name('ai-pdf-summarizer');
 
-Route::post('/ai-pdf-summarizer/generate', [AiPdfSummarizerController::class, 'generate'])->name('ai-pdf-summarizer.generate');
+Route::post('/ai-pdf-summarizer/generate', [AiPdfSummarizerController::class, 'generate'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
+    ->name('ai-pdf-summarizer.generate');
 
 // 7. Halaman AI Broadcast
 Route::get('/ai-broadcast', function () {
